@@ -1,0 +1,208 @@
+<!DOCCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Numbers Guessing Game</title>
+
+<style>
+:root{
+ --primary:#6a11cb; --secondary:#2575fc;
+ --success:#00b09b; --warning:#ffa751;
+}
+body{
+ background:linear-gradient(135deg,#121212,#1a1a2e,#16213e);
+ color:white;font-family:sans-serif;padding:15px
+}
+.card{background:rgba(255,255,255,.1);border-radius:15px;padding:15px;margin-bottom:15px}
+h1{text-align:center}
+
+.balance{display:flex;justify-content:space-between;align-items:center}
+.balance span{font-size:26px;font-weight:bold}
+
+button{cursor:pointer;border:none;border-radius:10px;padding:10px;color:white}
+.play{background:linear-gradient(to right,var(--primary),var(--secondary))}
+.clear{background:#444}
+.loan{background:linear-gradient(to right,#ffa751,#ff7e5f)}
+
+.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.num{
+ position:relative;
+ font-size:22px;background:#222;height:70px
+}
+.num.selected{background:linear-gradient(to right,#00b09b,#00d4aa)}
+
+.order-badge{
+ position:absolute;
+ right:4px;
+ background:#ffcc00;color:black;
+ font-size:11px;font-weight:bold;
+ padding:2px 5px;border-radius:50%;
+}
+
+.result{text-align:center;font-size:18px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;font-size:14px}
+.small{text-align:center;font-size:13px;opacity:.8}
+</style>
+</head>
+<body>
+
+<h1>Numbers Guessing Game</h1>
+
+<div class="card balance">
+<div>Balance: <span id="money">30000</span> MMK</div>
+<button class="loan" id="loanBtn">Borrow 10000</button>
+</div>
+
+<div class="card">
+Bet: <input type="number" id="bet" value="1000" min="1">
+</div>
+
+<div class="card numbers" id="nums"></div>
+
+<div class="card" id="chosenView">Chosen: -</div>
+
+<div class="card" style="display:flex;gap:10px">
+<button class="clear" id="clear">Clear</button>
+<button class="play" id="play">Play</button>
+</div>
+
+<div class="card result" id="result">Choose numbers and play</div>
+
+<div class="card stats">
+<div>Total Plays: <b id="sPlay">0</b></div>
+<div>Wins: <b id="sWin">0</b></div>
+<div>Loses: <b id="sLose">0</b></div>
+<div>Win Rate: <b id="sRate">0%</b></div>
+<div>Total Bet: <b id="sBet">0</b></div>
+<div>Total Reward: <b id="sReward">0</b></div>
+<div>Profit/Loss: <b id="sProfit">0</b></div>
+<div>Loans: <b id="sLoan">0</b></div>
+</div>
+
+<div class="small">
+About Game: ကိုယ့်ရဲ့ကံကို စမ်းမယ်။ ဆတွေရမယ်။ အပျင်းပြေမယ်။ ဒီဂိမ်းကိုဖြစ်မြောက်စေဖို့အကြံပေးသော Pyay Education Center(PEC) မှTTA and HLA ကိုအထူးကျေးဇူးတင်ပါသည်။<br>
+Developer Telegram: @oakemin
+</div>
+
+<script>
+let money=30000, selected=[];
+let totalPlay=0,totalWin=0,totalLose=0,totalBet=0,totalReward=0,loanCount=0;
+const mult=[0,3,7,15,30,60,120,240,500,1000];
+
+const nums=document.getElementById("nums");
+
+for(let i=1;i<=9;i++){
+ let b=document.createElement("button");
+ b.className="num";
+ b.innerText=i;
+
+ b.onclick=()=>{
+   selected.push(i);
+   b.classList.add("selected");
+
+   // order badge (တူညီသောနံပါတ်ထပ်ရွေးနိုင်)
+   let count=b.querySelectorAll(".order-badge").length;
+   let badge=document.createElement("span");
+   badge.className="order-badge";
+   badge.style.top=(4+count*16)+"px"; // ထပ်ရွေးလျှင် အောက်ရွေ့
+   badge.innerText=selected.length;
+   b.appendChild(badge);
+
+   showChosen();
+ }
+ nums.appendChild(b);
+}
+
+function showChosen(){
+ document.getElementById("chosenView").innerText=
+   "Chosen: "+(selected.length?selected.join(" → "):"-");
+}
+
+function near(a,b){return Math.abs(a-b)==1}
+
+function updateStats(){
+ moneyEl.innerText=money;
+ sPlay.innerText=totalPlay;
+ sWin.innerText=totalWin;
+ sLose.innerText=totalLose;
+ sBet.innerText=totalBet;
+ sReward.innerText=totalReward;
+ sProfit.innerText=totalReward-totalBet;
+ sLoan.innerText=loanCount;
+ sRate.innerText= totalPlay?Math.round(totalWin/totalPlay*100)+"%":"0%";
+}
+
+const moneyEl=document.getElementById("money"),
+sPlay=document.getElementById("sPlay"),
+sWin=document.getElementById("sWin"),
+sLose=document.getElementById("sLose"),
+sRate=document.getElementById("sRate"),
+sBet=document.getElementById("sBet"),
+sReward=document.getElementById("sReward"),
+sProfit=document.getElementById("sProfit"),
+sLoan=document.getElementById("sLoan");
+
+document.getElementById("clear").onclick=()=>{
+ selected=[];
+ document.querySelectorAll(".num").forEach(b=>{
+   b.classList.remove("selected");
+   b.querySelectorAll(".order-badge").forEach(x=>x.remove());
+ });
+ showChosen();
+ result.innerText="Cleared";
+}
+
+document.getElementById("loanBtn").onclick=()=>{
+ if(money>0)return;
+ money+=10000; loanCount++; updateStats();
+}
+
+document.getElementById("play").onclick=()=>{
+ if(!selected.length)return;
+
+ let bet=parseInt(document.getElementById("bet").value);
+ if(bet>money){alert("Not enough money");return;}
+
+ money-=bet; totalBet+=bet; totalPlay++;
+
+ let ans=[];
+ for(let i=0;i<selected.length;i++)
+  ans.push(Math.floor(Math.random()*9)+1);
+
+ let match=true,nearHit=false;
+ for(let i=0;i<selected.length;i++){
+  if(selected[i]==ans[i]) continue;
+  else if(near(selected[i],ans[i])) nearHit=true;
+  else {match=false;break;}
+ }
+
+ let reward=0,msg="";
+ if(match){
+   let m=mult[selected.length];
+   if(nearHit)m=Math.floor(m/2);
+   reward=bet*m;
+   money+=reward; totalReward+=reward; totalWin++;
+   msg="WIN "+reward+" MMK | Answer: "+ans.join("");
+ }else{
+   totalLose++;
+   msg="LOSE | Answer: "+ans.join("");
+ }
+
+ result.innerText=msg;
+
+ // reset selections
+ selected=[];
+ document.querySelectorAll(".num").forEach(b=>{
+   b.classList.remove("selected");
+   b.querySelectorAll(".order-badge").forEach(x=>x.remove());
+ });
+ showChosen();
+ updateStats();
+}
+
+const result=document.getElementById("result");
+updateStats();
+</script>
+</body>
+</html>
